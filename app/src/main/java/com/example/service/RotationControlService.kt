@@ -44,6 +44,7 @@ data class ServiceRuntimeState(
     val overlayAttached: Boolean = false,
     val currentForegroundPackage: String? = null,
     val usingCustomRule: Boolean = false,
+    val pausedForHome: Boolean = false,
     val lastError: String? = null,
 )
 
@@ -55,9 +56,13 @@ class RotationControlService : Service() {
     private var overlayView: View? = null
     private var currentOverlayParams: WindowManager.LayoutParams? = null
     private var activeRulesCache: Map<String, OrientationMode> = emptyMap()
+    private var homePackages: Set<String> = emptySet()
+    private var ignoredPackages: Set<String> = emptySet()
+
     private var globalMode: OrientationMode = OrientationMode.AUTO_LANDSCAPE
     private var appliedMode: OrientationMode = OrientationMode.AUTO_LANDSCAPE
     private var perAppRulesEnabled: Boolean = true
+    private var protectHomeScreen: Boolean = true
     private var showQuickNotification: Boolean = true
     private var isKhmer: Boolean = true
     private var currentForegroundPkg: String? = null
@@ -69,8 +74,17 @@ class RotationControlService : Service() {
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+        refreshKnownPackages()
         createNotificationChannel()
         observeData()
+    }
+
+    private fun refreshKnownPackages() {
+        homePackages = SystemOrientationHelper.getHomeLauncherPackages(this)
+        ignoredPackages = SystemOrientationHelper.getKeyboardPackages(this) + setOf(
+            "com.android.systemui",
+            "android",
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -84,6 +98,7 @@ class RotationControlService : Service() {
                     isRunning = false,
                     overlayAttached = false,
                     usingCustomRule = false,
+                    pausedForHome = false,
                 )
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
@@ -97,8 +112,9 @@ class RotationControlService : Service() {
                     app.preferencesRepository.setGlobalMode(newMode)
                     app.preferencesRepository.setServiceEnabled(true)
                 }
-                applyEffectiveMode(newMode, isCustomRule = false)
                 promoteForeground()
+                _runtimeState.value = _runtimeState.value.copy(isRunning = true, globalMode = newMode)
+                applyEffectiveMode(newMode, isCustomRule = false, pausedForHome = false)
                 startForegroundMonitoring()
                 return START_STICKY
             }
@@ -108,6 +124,7 @@ class RotationControlService : Service() {
                     val prefs = app.preferencesRepository.getSnapshot()
                     isKhmer = prefs.isKhmer
                     perAppRulesEnabled = prefs.perAppRulesEnabled
+                    protectHomeScreen = prefs.protectHomeScreen
                     showQuickNotification = prefs.showQuickNotification
                     globalMode = modeKey?.let { OrientationMode.fromKey(it) } ?: prefs.globalMode
                     if (modeKey != null) {
@@ -115,7 +132,8 @@ class RotationControlService : Service() {
                     }
                     app.preferencesRepository.setServiceEnabled(true)
                     promoteForeground()
-                    applyEffectiveMode(globalMode, isCustomRule = false)
+                    _runtimeState.value = _runtimeState.value.copy(isRunning = true, globalMode = globalMode)
+                    refreshEffectiveModeForCurrentApp()
                     startForegroundMonitoring()
                 }
                 promoteForeground()
@@ -137,6 +155,7 @@ class RotationControlService : Service() {
             app.preferencesRepository.preferencesFlow.collect { prefs ->
                 isKhmer = prefs.isKhmer
                 perAppRulesEnabled = prefs.perAppRulesEnabled
+                protectHomeScreen = prefs.protectHomeScreen
                 showQuickNotification = prefs.showQuickNotification
                 globalMode = prefs.globalMode
                 refreshEffectiveModeForCurrentApp()
@@ -150,21 +169,26 @@ class RotationControlService : Service() {
         monitorJob = serviceScope.launch(Dispatchers.Default) {
             val usageStats = getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager
             val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
-            var lastEventTime = System.currentTimeMillis() - 10_000L
+            var tickCount = 0
 
             while (isActive) {
-                delay(800L)
-                if (!perAppRulesEnabled || !PermissionHelper.hasUsageStatsPermission(this@RotationControlService)) {
-                    continue
-                }
+                delay(350L)
                 if (powerManager?.isInteractive == false) continue
+                if (!PermissionHelper.hasUsageStatsPermission(this@RotationControlService)) continue
+                if (!perAppRulesEnabled && !protectHomeScreen) continue
                 if (usageStats == null) continue
+
+                tickCount++
+                if (tickCount % 60 == 0) {
+                    refreshKnownPackages()
+                }
 
                 val now = System.currentTimeMillis()
                 val detected = try {
-                    val events = usageStats.queryEvents(lastEventTime, now)
+                    val events = usageStats.queryEvents(now - 6_000L, now)
                     val event = UsageEvents.Event()
                     var latestPkg: String? = null
+                    var latestTs = 0L
                     while (events.hasNextEvent()) {
                         events.getNextEvent(event)
                         val isForegroundEvent =
@@ -172,9 +196,12 @@ class RotationControlService : Service() {
                                 @Suppress("DEPRECATION")
                                 (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
                                     event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND)
-                        if (isForegroundEvent && !event.packageName.isNullOrBlank()) {
-                            latestPkg = event.packageName
-                            lastEventTime = maxOf(lastEventTime, event.timeStamp)
+                        val pkg = event.packageName
+                        if (isForegroundEvent && !pkg.isNullOrBlank() && pkg !in ignoredPackages) {
+                            if (event.timeStamp >= latestTs) {
+                                latestTs = event.timeStamp
+                                latestPkg = pkg
+                            }
                         }
                     }
                     latestPkg
@@ -200,13 +227,51 @@ class RotationControlService : Service() {
         } else {
             null
         }
+
+        // Keep phone home launchers upright so icons never overlap or block taps
+        val isHomeLauncher = pkg != null && pkg in homePackages
+        val isTablet = resources.configuration.smallestScreenWidthDp >= 600
+        if (isHomeLauncher && protectHomeScreen && ruleMode == null && !isTablet) {
+            applyEffectiveMode(
+                mode = OrientationMode.SYSTEM_DEFAULT,
+                isCustomRule = false,
+                pausedForHome = true,
+            )
+            return
+        }
+
         val target = ruleMode ?: globalMode
-        applyEffectiveMode(target, isCustomRule = ruleMode != null)
+        applyEffectiveMode(target, isCustomRule = ruleMode != null, pausedForHome = false)
     }
 
-    private fun applyEffectiveMode(mode: OrientationMode, isCustomRule: Boolean) {
+    private fun applyEffectiveMode(
+        mode: OrientationMode,
+        isCustomRule: Boolean,
+        pausedForHome: Boolean,
+    ) {
         appliedMode = mode
-        SystemOrientationHelper.applySystemSettings(this, mode)
+        if (pausedForHome) {
+            stopOverlay()
+            SystemOrientationHelper.restoreHomePortrait(this)
+            _runtimeState.value = ServiceRuntimeState(
+                isRunning = true,
+                activeMode = mode,
+                globalMode = globalMode,
+                overlayAttached = false,
+                currentForegroundPackage = currentForegroundPkg,
+                usingCustomRule = false,
+                pausedForHome = true,
+                lastError = null,
+            )
+            updateNotification()
+            return
+        }
+
+        // Only update system auto-rotate/rotation for explicit non-default modes
+        // without fighting launcher portrait state when using sensor overlay
+        if (mode != OrientationMode.SYSTEM_DEFAULT) {
+            SystemOrientationHelper.applySystemSettings(this, mode)
+        }
 
         var attached = false
         var errorMsg: String? = null
@@ -230,6 +295,7 @@ class RotationControlService : Service() {
             overlayAttached = attached,
             currentForegroundPackage = currentForegroundPkg,
             usingCustomRule = isCustomRule,
+            pausedForHome = false,
             lastError = errorMsg,
         )
         updateNotification()
@@ -247,17 +313,22 @@ class RotationControlService : Service() {
 
             if (overlayView == null) {
                 val view = View(this)
+                // Strictly 0x0, zero alpha, non-focusable, non-touchable so Android 12-16
+                // and OEM skins (Honor MagicOS, Xiaomi, Samsung) never block or misalign taps
                 val params = WindowManager.LayoutParams(
+                    0,
+                    0,
                     0,
                     0,
                     layoutType,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                         WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
-                        WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-                        WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                    PixelFormat.TRANSLUCENT,
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                        WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                    PixelFormat.TRANSPARENT,
                 ).apply {
                     gravity = Gravity.TOP or Gravity.START
+                    alpha = 0f
                     screenOrientation = mode.activityOrientation
                 }
                 wm.addView(view, params)
@@ -330,9 +401,15 @@ class RotationControlService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
+        val statusTitle = if (_runtimeState.value.pausedForHome) {
+            "${getString(R.string.app_name)} • ${if (isKhmer) "ការពារអេក្រង់ដើម" else "Home Protected"}"
+        } else {
+            "${getString(R.string.app_name)} • ${appliedMode.label(isKhmer)}"
+        }
+
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_tile_rotate)
-            .setContentTitle("${getString(R.string.app_name)} • ${appliedMode.label(isKhmer)}")
+            .setContentTitle(statusTitle)
             .setContentText(appliedMode.description(isKhmer))
             .setContentIntent(contentPending)
             .setOngoing(true)
@@ -409,6 +486,7 @@ class RotationControlService : Service() {
         _runtimeState.value = _runtimeState.value.copy(
             isRunning = false,
             overlayAttached = false,
+            pausedForHome = false,
         )
         serviceScope.cancel()
         super.onDestroy()

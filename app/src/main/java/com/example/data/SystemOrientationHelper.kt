@@ -101,4 +101,67 @@ object SystemOrientationHelper {
             else -> 0
         }
     }
+
+    fun getHomeLauncherPackages(context: Context): Set<String> {
+        val pm = context.packageManager
+        val intent = android.content.Intent(android.content.Intent.ACTION_MAIN).apply {
+            addCategory(android.content.Intent.CATEGORY_HOME)
+        }
+        val pkgs = HashSet<String>()
+        try {
+            val resolveInfos = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                pm.queryIntentActivities(intent, android.content.pm.PackageManager.ResolveInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.queryIntentActivities(intent, 0)
+            }
+            for (info in resolveInfos) {
+                val pkg = info.activityInfo?.packageName
+                if (!pkg.isNullOrBlank()) pkgs.add(pkg)
+            }
+        } catch (_: Exception) {
+            // Fallback below
+        }
+        // Extra safety for common OEM phone launchers that may not respond to generic query
+        pkgs.addAll(
+            listOf(
+                "com.hihonor.android.launcher",
+                "com.huawei.android.launcher",
+                "com.miui.home",
+                "com.sec.android.app.launcher",
+                "com.oppo.launcher",
+                "com.coloros.launcher",
+                "com.bbk.launcher2",
+                "com.google.android.apps.nexuslauncher",
+                "com.transsion.hilauncher",
+                "com.transsion.XOSLauncher",
+            ),
+        )
+        return pkgs
+    }
+
+    fun getKeyboardPackages(context: Context): Set<String> = try {
+        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+        imm?.enabledInputMethodList?.mapNotNull { it.packageName }?.toSet() ?: emptySet()
+    } catch (_: Exception) {
+        emptySet()
+    }
+
+    fun restoreHomePortrait(context: Context) {
+        if (!PermissionHelper.canWriteSettings(context)) return
+        try {
+            Settings.System.putInt(
+                context.contentResolver,
+                Settings.System.USER_ROTATION,
+                Surface.ROTATION_0,
+            )
+            Settings.System.putInt(
+                context.contentResolver,
+                Settings.System.ACCELEROMETER_ROTATION,
+                0,
+            )
+        } catch (_: Exception) {
+            // Ignore when restricted
+        }
+    }
 }

@@ -20,11 +20,15 @@
     <!-- Optional auto-start on device boot -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- Play Policy compliant package visibility for all launchable apps -->
+    <!-- Play Policy compliant package visibility for launchable apps and home launchers -->
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
         </intent>
     </queries>
 

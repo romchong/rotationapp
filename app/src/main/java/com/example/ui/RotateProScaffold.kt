@@ -207,6 +207,7 @@ fun RotateProScaffold(
                                     selectedTab = AppTab.SETUP
                                 }
                             },
+                            onToggleProtectHome = viewModel::setProtectHomeScreen,
                             onOpenSetup = { selectedTab = AppTab.SETUP },
                             onOpenApps = { selectedTab = AppTab.APPS },
                             contentPadding = screenPadding,
@@ -259,6 +260,7 @@ fun RotateProScaffold(
                             uiState = uiState,
                             strings = strings,
                             onTogglePerAppRules = viewModel::setPerAppRulesEnabled,
+                            onToggleProtectHome = viewModel::setProtectHomeScreen,
                             onToggleStartOnBoot = viewModel::setStartOnBoot,
                             onToggleQuickNotification = viewModel::setShowQuickNotification,
                             onSelectDefaultMode = { mode ->

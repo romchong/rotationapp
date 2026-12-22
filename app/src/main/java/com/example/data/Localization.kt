@@ -104,6 +104,11 @@ data class AppStrings(
     val stopAction: String,
     val requiredBadge: String,
     val optionalBadge: String,
+    val protectHomeTitle: String,
+    val protectHomeDesc: String,
+    val homeOverlapWarningTitle: String,
+    val homeOverlapWarningBody: String,
+    val homePausedBadge: String,
 )
 
 fun stringsFor(isKhmer: Boolean): AppStrings = if (isKhmer) {
@@ -204,6 +209,11 @@ fun stringsFor(isKhmer: Boolean): AppStrings = if (isKhmer) {
         stopAction = "បិទ",
         requiredBadge = "ចាំបាច់",
         optionalBadge = "ជម្រើស",
+        protectHomeTitle = "ការពារអេក្រង់ដើម (Home Screen)",
+        protectHomeDesc = "រក្សាអេក្រង់ដើមទូរស័ព្ទឱ្យបញ្ឈរ កុំឱ្យ icon ជាន់គ្នា ឬចុចមិនដំណើរការ",
+        homeOverlapWarningTitle = "សូមបើក Usage Access ដើម្បីការពារអេក្រង់ដើម",
+        homeOverlapWarningBody = "បើមិនបើកសិទ្ធិនេះទេ អេក្រង់ដើមទូរស័ព្ទ (Launcher) អាចផ្ដេកជាន់ icon និងចុចមិនដំណើរការ។",
+        homePausedBadge = "បានផ្អាកលើអេក្រង់ដើម",
     )
 } else {
     AppStrings(
@@ -303,5 +313,10 @@ fun stringsFor(isKhmer: Boolean): AppStrings = if (isKhmer) {
         stopAction = "Stop",
         requiredBadge = "Required",
         optionalBadge = "Optional",
+        protectHomeTitle = "Protect Home Screen",
+        protectHomeDesc = "Keeps your phone launcher upright so icons never overlap or block taps",
+        homeOverlapWarningTitle = "Enable Usage Access to protect Home Screen",
+        homeOverlapWarningBody = "Without Usage Access, some phone launchers overlap icons or ignore taps when forced sideways.",
+        homePausedBadge = "Paused on Home Screen",
     )
 }

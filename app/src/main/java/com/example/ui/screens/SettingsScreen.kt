@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.StayCurrentLandscape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -58,6 +59,7 @@ fun SettingsScreen(
     uiState: MainUiState,
     strings: AppStrings,
     onTogglePerAppRules: (Boolean) -> Unit,
+    onToggleProtectHome: (Boolean) -> Unit,
     onToggleStartOnBoot: (Boolean) -> Unit,
     onToggleQuickNotification: (Boolean) -> Unit,
     onSelectDefaultMode: (OrientationMode) -> Unit,
@@ -99,6 +101,15 @@ fun SettingsScreen(
                         checked = uiState.preferences.perAppRulesEnabled,
                         onCheckedChange = onTogglePerAppRules,
                         tag = "setting_per_app_switch",
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsSwitchRow(
+                        icon = Icons.Rounded.Shield,
+                        title = strings.protectHomeTitle,
+                        subtitle = strings.protectHomeDesc,
+                        checked = uiState.preferences.protectHomeScreen,
+                        onCheckedChange = onToggleProtectHome,
+                        tag = "setting_protect_home_switch",
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingsSwitchRow(

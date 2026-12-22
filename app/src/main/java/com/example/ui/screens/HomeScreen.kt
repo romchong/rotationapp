@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoMode
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -46,6 +47,7 @@ fun HomeScreen(
     onToggleService: () -> Unit,
     onSelectMode: (OrientationMode) -> Unit,
     onToggleSystemAutoRotate: (Boolean) -> Unit,
+    onToggleProtectHome: (Boolean) -> Unit,
     onOpenSetup: () -> Unit,
     onOpenApps: () -> Unit,
     contentPadding: PaddingValues,
@@ -113,6 +115,13 @@ fun HomeScreen(
                                 granted = uiState.permissions.writeSettingsGranted,
                                 onToggle = onToggleSystemAutoRotate,
                             )
+                            ProtectHomeScreenCard(
+                                strings = strings,
+                                enabled = uiState.preferences.protectHomeScreen,
+                                usageAccessGranted = uiState.permissions.usageStatsGranted,
+                                onToggle = onToggleProtectHome,
+                                onOpenSetup = onOpenSetup,
+                            )
                         }
 
                         Column(
@@ -171,6 +180,16 @@ fun HomeScreen(
                         enabled = uiState.deviceInfo.isSystemAutoRotateOn,
                         granted = uiState.permissions.writeSettingsGranted,
                         onToggle = onToggleSystemAutoRotate,
+                    )
+                }
+
+                item {
+                    ProtectHomeScreenCard(
+                        strings = strings,
+                        enabled = uiState.preferences.protectHomeScreen,
+                        usageAccessGranted = uiState.permissions.usageStatsGranted,
+                        onToggle = onToggleProtectHome,
+                        onOpenSetup = onOpenSetup,
                     )
                 }
 
@@ -360,6 +379,93 @@ private fun SystemAutoRotateCard(
                 onCheckedChange = onToggle,
                 modifier = Modifier.testTag("system_auto_rotate_switch"),
             )
+        }
+    }
+}
+
+@Composable
+private fun ProtectHomeScreenCard(
+    strings: AppStrings,
+    enabled: Boolean,
+    usageAccessGranted: Boolean,
+    onToggle: (Boolean) -> Unit,
+    onOpenSetup: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            tonalElevation = 1.dp,
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Shield,
+                    contentDescription = strings.protectHomeTitle,
+                    tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = strings.protectHomeTitle,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = strings.protectHomeDesc,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = enabled,
+                    onCheckedChange = onToggle,
+                    modifier = Modifier.testTag("protect_home_switch"),
+                )
+            }
+        }
+
+        if (enabled && !usageAccessGranted) {
+            Surface(
+                onClick = onOpenSetup,
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("home_overlap_warning_card"),
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.WarningAmber,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = strings.homeOverlapWarningTitle,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        )
+                        Text(
+                            text = strings.homeOverlapWarningBody,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        )
+                    }
+                }
+            }
         }
     }
 }

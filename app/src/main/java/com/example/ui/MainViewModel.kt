@@ -232,6 +232,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { prefsRepo.setPerAppRulesEnabled(enabled) }
     }
 
+    fun setProtectHomeScreen(enabled: Boolean) {
+        viewModelScope.launch { prefsRepo.setProtectHomeScreen(enabled) }
+    }
+
     fun setStartOnBoot(enabled: Boolean) {
         viewModelScope.launch { prefsRepo.setStartOnBoot(enabled) }
     }
