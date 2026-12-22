@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">RotatePro</string>
+    <string name="notification_channel_name">Rotation Control</string>
+    <string name="notification_channel_desc">Persistent quick controls for screen orientation across all apps</string>
+    <string name="tile_label">Auto Land</string>
+    <string name="fgs_special_use_subtype">User-initiated screen orientation control overlay and quick-action notification for phones and tablets.</string>
+</resources>

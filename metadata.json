@@ -1,0 +1,6 @@
+{
+  "name": "RotatePro",
+  "description": "Auto-landscape and per-app screen orientation controller for all Android phones and tablets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
