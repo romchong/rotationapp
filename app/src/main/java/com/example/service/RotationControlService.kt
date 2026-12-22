@@ -100,6 +100,7 @@ class RotationControlService : Service() {
                     usingCustomRule = false,
                     pausedForHome = false,
                 )
+                RotationTileService.requestSync(this)
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
                 return START_NOT_STICKY
@@ -298,6 +299,7 @@ class RotationControlService : Service() {
             pausedForHome = false,
             lastError = errorMsg,
         )
+        RotationTileService.requestSync(this)
         updateNotification()
     }
 
@@ -488,6 +490,7 @@ class RotationControlService : Service() {
             overlayAttached = false,
             pausedForHome = false,
         )
+        RotationTileService.requestSync(this)
         serviceScope.cancel()
         super.onDestroy()
     }

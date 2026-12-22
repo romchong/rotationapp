@@ -252,6 +252,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { prefsRepo.setThemePreference(theme) }
     }
 
+    fun requestAddControlPanelTile(context: Context) {
+        val strings = stringsFor(uiState.value.preferences.isKhmer)
+        SystemOrientationHelper.requestAddTileToControlPanel(context) { added, alreadyAdded, manualNeeded ->
+            when {
+                added -> _events.tryEmit(strings.tileAddedToast)
+                alreadyAdded -> _events.tryEmit(strings.tileAlreadyAddedToast)
+                manualNeeded -> _events.tryEmit(strings.tileManualTipToast)
+            }
+        }
+    }
+
     private data class Quad<A, B, C, D>(
         val first: A,
         val second: B,

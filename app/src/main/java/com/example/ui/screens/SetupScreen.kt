@@ -54,6 +54,7 @@ fun SetupScreen(
     onRequestUsageAccess: () -> Unit,
     onRequestNotifications: () -> Unit,
     onRequestBattery: () -> Unit,
+    onAddControlTile: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -181,11 +182,50 @@ fun SetupScreen(
                         tag = "perm_battery_button",
                     )
 
-                    TipInfoCard(
-                        icon = Icons.Rounded.DashboardCustomize,
-                        title = strings.qsTileTipTitle,
-                        body = strings.qsTileTipBody,
-                    )
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.Top,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DashboardCustomize,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(
+                                        text = strings.qsTileTipTitle,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        text = strings.qsTileTipBody,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Button(
+                                onClick = onAddControlTile,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .align(Alignment.End)
+                                    .testTag("setup_add_control_tile_button"),
+                            ) {
+                                Text(strings.addTileButton)
+                            }
+                        }
+                    }
 
                     TipInfoCard(
                         icon = Icons.Rounded.Devices,

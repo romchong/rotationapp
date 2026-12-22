@@ -17,9 +17,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoMode
+import androidx.compose.material.icons.rounded.DashboardCustomize
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -48,6 +50,7 @@ fun HomeScreen(
     onSelectMode: (OrientationMode) -> Unit,
     onToggleSystemAutoRotate: (Boolean) -> Unit,
     onToggleProtectHome: (Boolean) -> Unit,
+    onAddControlTile: () -> Unit,
     onOpenSetup: () -> Unit,
     onOpenApps: () -> Unit,
     contentPadding: PaddingValues,
@@ -122,6 +125,10 @@ fun HomeScreen(
                                 onToggle = onToggleProtectHome,
                                 onOpenSetup = onOpenSetup,
                             )
+                            AddControlTileCard(
+                                strings = strings,
+                                onAddTile = onAddControlTile,
+                            )
                         }
 
                         Column(
@@ -190,6 +197,13 @@ fun HomeScreen(
                         usageAccessGranted = uiState.permissions.usageStatsGranted,
                         onToggle = onToggleProtectHome,
                         onOpenSetup = onOpenSetup,
+                    )
+                }
+
+                item {
+                    AddControlTileCard(
+                        strings = strings,
+                        onAddTile = onAddControlTile,
                     )
                 }
 
@@ -465,6 +479,53 @@ private fun ProtectHomeScreenCard(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddControlTileCard(
+    strings: AppStrings,
+    onAddTile: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.DashboardCustomize,
+                contentDescription = strings.addTileTitle,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(26.dp),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = strings.addTileTitle,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = strings.addTileDesc,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Button(
+                onClick = onAddTile,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.testTag("add_control_tile_button"),
+            ) {
+                Text(strings.addTileButton)
             }
         }
     }

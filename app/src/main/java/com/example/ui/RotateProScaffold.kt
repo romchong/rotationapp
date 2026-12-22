@@ -208,6 +208,7 @@ fun RotateProScaffold(
                                 }
                             },
                             onToggleProtectHome = viewModel::setProtectHomeScreen,
+                            onAddControlTile = { viewModel.requestAddControlPanelTile(context) },
                             onOpenSetup = { selectedTab = AppTab.SETUP },
                             onOpenApps = { selectedTab = AppTab.APPS },
                             contentPadding = screenPadding,
@@ -253,6 +254,7 @@ fun RotateProScaffold(
                                     PermissionHelper.batteryOptimizationIntent(),
                                 )
                             },
+                            onAddControlTile = { viewModel.requestAddControlPanelTile(context) },
                             contentPadding = screenPadding,
                         )
 

@@ -164,4 +164,43 @@ object SystemOrientationHelper {
             // Ignore when restricted
         }
     }
+
+    fun requestAddTileToControlPanel(
+        context: Context,
+        onResult: (added: Boolean, alreadyAdded: Boolean, manualNeeded: Boolean) -> Unit,
+    ) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            try {
+                val sbm = context.getSystemService(android.app.StatusBarManager::class.java)
+                if (sbm == null) {
+                    onResult(false, false, true)
+                    return
+                }
+                sbm.requestAddTileService(
+                    android.content.ComponentName(context, com.example.service.RotationTileService::class.java),
+                    context.getString(com.example.R.string.tile_label),
+                    android.graphics.drawable.Icon.createWithResource(
+                        context,
+                        com.example.R.drawable.ic_tile_rotate,
+                    ),
+                    androidx.core.content.ContextCompat.getMainExecutor(context),
+                ) { resultCode ->
+                    when (resultCode) {
+                        android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ->
+                            onResult(true, false, false)
+                        android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
+                            onResult(false, true, false)
+                        android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED ->
+                            onResult(false, false, false)
+                        else ->
+                            onResult(false, false, true)
+                    }
+                }
+            } catch (_: Exception) {
+                onResult(false, false, true)
+            }
+        } else {
+            onResult(false, false, true)
+        }
+    }
 }

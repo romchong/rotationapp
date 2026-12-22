@@ -109,6 +109,12 @@ data class AppStrings(
     val homeOverlapWarningTitle: String,
     val homeOverlapWarningBody: String,
     val homePausedBadge: String,
+    val addTileTitle: String,
+    val addTileDesc: String,
+    val addTileButton: String,
+    val tileAddedToast: String,
+    val tileAlreadyAddedToast: String,
+    val tileManualTipToast: String,
 )
 
 fun stringsFor(isKhmer: Boolean): AppStrings = if (isKhmer) {
@@ -214,6 +220,12 @@ fun stringsFor(isKhmer: Boolean): AppStrings = if (isKhmer) {
         homeOverlapWarningTitle = "សូមបើក Usage Access ដើម្បីការពារអេក្រង់ដើម",
         homeOverlapWarningBody = "បើមិនបើកសិទ្ធិនេះទេ អេក្រង់ដើមទូរស័ព្ទ (Launcher) អាចផ្ដេកជាន់ icon និងចុចមិនដំណើរការ។",
         homePausedBadge = "បានផ្អាកលើអេក្រង់ដើម",
+        addTileTitle = "បន្ថែមរូបតំណាងលើ Control Panel",
+        addTileDesc = "ចុចតែម្ដងដើម្បីដាក់ប៊ូតុង \"Auto Land\" ក្នុង Control Centre សម្រាប់បិទ/បើករហ័ស",
+        addTileButton = "បន្ថែម",
+        tileAddedToast = "បានបន្ថែមប៊ូតុង Auto Land លើ Control Panel រួចរាល់!",
+        tileAlreadyAddedToast = "ប៊ូតុង Auto Land មានលើ Control Panel រួចហើយ",
+        tileManualTipToast = "ទាញ Control Panel ចុះ > ចុចរូប Edit (ខ្មៅដៃ) > អូស \"Auto Land\" ចូល",
     )
 } else {
     AppStrings(
@@ -318,5 +330,11 @@ fun stringsFor(isKhmer: Boolean): AppStrings = if (isKhmer) {
         homeOverlapWarningTitle = "Enable Usage Access to protect Home Screen",
         homeOverlapWarningBody = "Without Usage Access, some phone launchers overlap icons or ignore taps when forced sideways.",
         homePausedBadge = "Paused on Home Screen",
+        addTileTitle = "Add to Control Centre",
+        addTileDesc = "Place the \"Auto Land\" toggle icon in your Control Panel for instant access",
+        addTileButton = "Add Tile",
+        tileAddedToast = "Added \"Auto Land\" icon to Control Centre!",
+        tileAlreadyAddedToast = "\"Auto Land\" is already in your Control Centre",
+        tileManualTipToast = "Pull down Control Panel > tap Edit (pencil) > drag \"Auto Land\" in",
     )
 }
